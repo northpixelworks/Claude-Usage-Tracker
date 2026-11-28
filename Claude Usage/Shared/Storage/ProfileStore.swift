@@ -18,6 +18,8 @@ class ProfileStore {
     private var credentialReadFailed = false
     private var lastLoadedProfiles: [Profile] = []
     private var reportedError = false
+    /// Whether the most recent `saveProfiles` call reached the Keychain and preferences.
+    private(set) var lastSaveSucceeded = true
 
     private struct StoredProfiles: Codable {
         var profiles: [Profile]
@@ -55,7 +57,9 @@ class ProfileStore {
     func saveProfiles(_ profiles: [Profile]) {
         do {
             try saveProfilesSecurely(profiles)
+            lastSaveSucceeded = true
         } catch {
+            lastSaveSucceeded = false
             reportStorageError(error)
         }
     }
@@ -106,7 +110,19 @@ class ProfileStore {
             if let data = defaults.data(forKey: Keys.secureProfiles) {
                 let stored = try JSONDecoder().decode(StoredProfiles.self, from: data)
                 metadata = stored.profiles
-                guard let secrets = try readVault()[stored.vaultRevision] else { throw KeychainError.invalidData }
+                // A vault item that no longer exists at all (deleted, Keychain reset)
+                // holds nothing to protect. Recover with secret-free profiles and a
+                // fresh vault instead of blocking every save forever. A vault that
+                // exists but cannot be read (locked/denied) still throws above.
+                guard let vaultData = try credentialStorage.loadProfileVault() else {
+                    LoggingService.shared.logStorageError("profileVaultMissing", error: KeychainError.invalidData)
+                    credentialReadFailed = false
+                    lastLoadedProfiles = stored.profiles
+                    try saveProfilesSecurely(stored.profiles)
+                    return stored.profiles
+                }
+                let vault = try JSONDecoder().decode(Vault.self, from: vaultData)
+                guard let secrets = vault[stored.vaultRevision] else { throw KeychainError.invalidData }
                 let profiles = try stored.profiles.map { profile in
                     guard let secret = secrets[profile.id.uuidString] else { throw KeychainError.invalidData }
                     return secret.restoring(profile)

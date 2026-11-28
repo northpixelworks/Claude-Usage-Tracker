@@ -206,7 +206,7 @@ private struct ProfileMetricsCard: View {
         switch profile.providerKind {
         case .claude:
             return [.session, .week, .api]
-        case .codex:
+        case .codex, .antigravity:
             return [.session, .week]
         case .copilot:
             return [.week]  // monthly quota shown as "week" metric type

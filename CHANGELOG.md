@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Antigravity provider (fork, 2026-11-28)
+
+- **Antigravity usage in the menu bar**: new provider reads the local Antigravity language server for the 5-hour and weekly limits. The Gemini group shows in the menu bar; the Claude & GPT group shows as popover rows. Needs Antigravity (or `agy`) running.
+- **Auto-added profile**: an "Antigravity" profile is added once, automatically, if Antigravity is used on this Mac.
+- **Fixed "Profile credentials could not be accessed securely"**: when the Keychain vault entry no longer exists, profiles now recover with a fresh vault instead of blocking every save.
+
 ### Red/green pace colors (fork, 2026-11-09)
 
 - **Red only when ahead of the time curve**: menu bar icon and popover bars are red only when used% is above elapsed time%, green otherwise.

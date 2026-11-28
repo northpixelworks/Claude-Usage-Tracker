@@ -156,6 +156,8 @@ struct Profile: Codable, Identifiable, Equatable {
             return codexCredentials != nil || CodexAuthService.shared.hasLocalAuth
         case .copilot:
             return copilotCredentials?.githubToken != nil || CopilotAuthService.shared.hasCLIToken
+        case .antigravity:
+            return AntigravityLocalService.shared.isInstalled
         }
     }
 
@@ -173,6 +175,8 @@ struct Profile: Codable, Identifiable, Equatable {
             return codexCredentials != nil || CodexAuthService.shared.hasLocalAuth
         case .copilot:
             return copilotCredentials?.githubToken != nil || CopilotAuthService.shared.hasCLIToken
+        case .antigravity:
+            return AntigravityLocalService.shared.isInstalled
         }
     }
 }

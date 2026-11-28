@@ -508,7 +508,7 @@ final class StatusBarUIManager {
         let secondaryCandidate: ProviderMetricRow?
 
         switch profile.providerKind {
-        case .claude, .codex:
+        case .claude, .codex, .antigravity:
             primaryRow = row(for: .session, in: snapshot, provider: profile.providerKind)
             secondaryCandidate = config.showWeek
                 ? row(for: .week, in: snapshot, provider: profile.providerKind)

@@ -59,7 +59,36 @@ class ProfileManager: ObservableObject {
         displayMode = profileStore.loadDisplayMode()
         multiProfileConfig = profileStore.loadMultiProfileConfig()
 
+        addAntigravityProfileIfNeeded()
+
         LoggingService.shared.log("ProfileManager: Loaded \(profiles.count) profile(s), active: \(activeProfile?.name ?? "none")")
+    }
+
+    /// One-time: when Antigravity is used on this Mac, add an Antigravity profile
+    /// that shows its 5-hour and weekly limits in the menu bar. Runs once only, so
+    /// deleting the profile afterwards keeps it deleted.
+    private func addAntigravityProfileIfNeeded(defaults: UserDefaults = .standard) {
+        let key = "didAutoAddAntigravityProfile"
+        guard !defaults.bool(forKey: key) else { return }
+        if profiles.contains(where: { $0.providerKind == .antigravity }) {
+            defaults.set(true, forKey: key)
+            return
+        }
+        guard AntigravityLocalService.shared.isInstalled else { return }
+
+        var profile = createProfile(name: "Antigravity", providerKind: .antigravity)
+        for metricType in [MenuBarMetricType.session, .week] {
+            if var metric = profile.iconConfig.config(for: metricType) {
+                metric.isEnabled = true
+                profile.iconConfig.updateConfig(metric)
+            }
+        }
+        updateProfile(profile)
+        // Only mark done once the profile is really saved; otherwise retry next launch.
+        if profileStore.lastSaveSucceeded {
+            defaults.set(true, forKey: key)
+            LoggingService.shared.log("ProfileManager: Added Antigravity profile")
+        }
     }
 
     // MARK: - Profile Operations
