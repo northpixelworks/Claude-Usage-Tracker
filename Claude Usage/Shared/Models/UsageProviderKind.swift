@@ -13,6 +13,7 @@ enum UsageProviderKind: String, Codable, CaseIterable, Identifiable {
     case claude
     case codex
     case copilot
+    case antigravity
 
     var id: String { rawValue }
 
@@ -21,6 +22,7 @@ enum UsageProviderKind: String, Codable, CaseIterable, Identifiable {
         case .claude:  return "Claude"
         case .codex:   return "Codex"
         case .copilot: return "GitHub Copilot"
+        case .antigravity: return "Antigravity"
         }
     }
 
@@ -29,6 +31,7 @@ enum UsageProviderKind: String, Codable, CaseIterable, Identifiable {
         case .claude:  return "brain.head.profile"
         case .codex:   return "terminal.fill"
         case .copilot: return "airplane"
+        case .antigravity: return "sparkles"
         }
     }
 
@@ -37,6 +40,7 @@ enum UsageProviderKind: String, Codable, CaseIterable, Identifiable {
         case .claude:  return .accentColor
         case .codex:   return .green
         case .copilot: return .blue
+        case .antigravity: return .purple
         }
     }
 
@@ -46,6 +50,7 @@ enum UsageProviderKind: String, Codable, CaseIterable, Identifiable {
         case .claude:  return "CL"
         case .codex:   return "CX"
         case .copilot: return "GH"
+        case .antigravity: return "AG"
         }
     }
 }

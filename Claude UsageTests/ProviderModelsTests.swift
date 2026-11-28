@@ -36,10 +36,11 @@ final class ProviderModelsTests: XCTestCase {
 
     func testCaseIterableReturnsAllCases() {
         let allCases = UsageProviderKind.allCases
-        XCTAssertEqual(allCases.count, 3)
+        XCTAssertEqual(allCases.count, 4)
         XCTAssertTrue(allCases.contains(.claude))
         XCTAssertTrue(allCases.contains(.codex))
         XCTAssertTrue(allCases.contains(.copilot))
+        XCTAssertTrue(allCases.contains(.antigravity))
     }
 
     func testIdentifiable() {

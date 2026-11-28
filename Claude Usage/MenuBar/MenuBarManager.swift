@@ -93,6 +93,7 @@ class MenuBarManager: NSObject, ObservableObject {
     // Provider fetchers
     private lazy var claudeFetcher = ClaudeUsageProviderFetcher(apiService: apiService)
     private lazy var codexFetcher = CodexUsageProviderFetcher()
+    private lazy var antigravityFetcher = AntigravityUsageProviderFetcher()
     private lazy var copilotFetcher = CopilotUsageProviderFetcher()
 
     // Combine cancellables for profile observation
@@ -1154,7 +1155,7 @@ class MenuBarManager: NSObject, ObservableObject {
             let apiUsage = isActiveProfile ? self.apiUsage : profile.apiUsage
             return ClaudeUsageSnapshotAdapter.snapshot(from: claudeUsage, apiUsage: apiUsage)
 
-        case .codex, .copilot:
+        case .codex, .copilot, .antigravity:
             if isActiveProfile, let providerSnapshot {
                 return providerSnapshot
             }
@@ -1309,6 +1310,7 @@ class MenuBarManager: NSObject, ObservableObject {
         case .claude:  return claudeFetcher
         case .codex:   return codexFetcher
         case .copilot: return copilotFetcher
+        case .antigravity: return antigravityFetcher
         }
     }
 

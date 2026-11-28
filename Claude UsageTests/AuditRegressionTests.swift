@@ -103,6 +103,23 @@ final class ProfileCredentialStorageTests: XCTestCase {
         }
     }
 
+    func testMissingVaultRecoversInsteadOfBlockingSaves() throws {
+        try withStore { store, defaults, vault in
+            let original = profileWithSecrets()
+            try store.saveProfilesSecurely([original])
+            vault.data = nil  // Keychain item deleted; metadata still points at it
+            let relaunched = ProfileStore(defaults: defaults, credentialStorage: vault, errorHandler: { _ in })
+            let recovered = relaunched.loadProfiles()
+            XCTAssertEqual(recovered.map(\.id), [original.id])
+            XCTAssertNotNil(vault.data, "a fresh vault is written")
+            let added = Profile(name: "Added", providerKind: .antigravity)
+            relaunched.saveProfiles(recovered + [added])
+            XCTAssertTrue(relaunched.lastSaveSucceeded)
+            let again = ProfileStore(defaults: defaults, credentialStorage: vault, errorHandler: { _ in })
+            XCTAssertEqual(again.loadProfiles().map(\.id), [original.id, added.id])
+        }
+    }
+
     func testCredentialUpdateFailureLeavesLastSaveReadable() throws {
         try withStore { store, defaults, vault in
             let original = profileWithSecrets()
