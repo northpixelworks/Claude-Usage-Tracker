@@ -76,7 +76,9 @@ class ProfileManager: ObservableObject {
         }
         guard AntigravityLocalService.shared.isInstalled else { return }
 
-        var profile = createProfile(name: "Antigravity", providerKind: .antigravity)
+        // Copy the look (battery style, colors, markers) of the existing profiles.
+        let template = profiles.first { $0.providerKind != .claude } ?? profiles.first
+        var profile = createProfile(name: "Antigravity", providerKind: .antigravity, copySettingsFrom: template)
         for metricType in [MenuBarMetricType.session, .week] {
             if var metric = profile.iconConfig.config(for: metricType) {
                 metric.isEnabled = true
