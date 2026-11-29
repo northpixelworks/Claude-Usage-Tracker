@@ -5,6 +5,11 @@ This file helps track what we've changed so upstream merges stay manageable.
 
 ---
 
+## Popover fits the screen; closed Antigravity is not a login error — 2026-11-29
+
+- The popover sizes to its real content, never taller than the screen it opens on (`popoverMaxContentHeight`). If the sections still don't fit, only they scroll (`ViewThatFits` + `ScrollView`) and the header stays visible. Spacing around the header, sections and usage rows is tighter. Before, with Claude + Antigravity on a 1080-pt screen, the popover was taller than the screen and its top slid under the menu bar.
+- `AntigravityUsageProviderFetcher` reports "Antigravity is not running" as `.apiServiceUnavailable` instead of `.apiUnauthorized`, and `refreshProfiles` skips that case (keeps the cached snapshot, no failure counted). Before, a closed Antigravity showed the "credentials expired" banner. "No quota data, sign in" stays `.apiUnauthorized`.
+
 ## Red/green pace colors — 2026-11-09
 
 Menu bar icon and popover bars turn red only when usage is ahead of the time curve (used% > elapsed%, projected > 1.0); otherwise green. Orange is optional via the new "Orange Warning" toggle (`showOrangeWarning`, per profile and multi-profile, default off); when on, orange = projected 0.85–1.0. Warm-up (first 15% of the period unless projected ≥ 1.5) kept; fallback without pace: red from 90% used. `UsageStatusCalculator.calculateStatus` gained `showOrange` (default true, so upstream tests stay valid). Statusline gradient and 6-tier pace marker unchanged. Spec: [PRD](done/2026-11-09-red-green-pace-coloring.md).
