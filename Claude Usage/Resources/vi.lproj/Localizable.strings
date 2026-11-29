@@ -1061,3 +1061,5 @@
 "command_palette.detach_popover" = "Tách cửa sổ bật lên";
 "command_palette.open_feedback" = "Mở cửa sổ phản hồi";
 "command_palette.check_updates" = "Kiểm tra cập nhật";
+"popover.provider_not_running.cached" = "%1$@ không chạy · số liệu lúc %2$@";
+"popover.provider_not_running.empty" = "%@ không chạy · mở ứng dụng để xem mức sử dụng";

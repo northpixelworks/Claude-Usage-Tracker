@@ -921,6 +921,8 @@
 "popover.banner.credentials_expired" = "Credenciales expiradas. Actualizar en Ajustes.";
 "popover.banner.refresh_failed" = "Actualización fallida %d veces";
 "popover.banner.updated_ago" = "Actualizado hace %dm";
+"popover.provider_not_running.cached" = "%1$@ no está abierto · datos de las %2$@";
+"popover.provider_not_running.empty" = "%@ no está abierto · ábrelo para ver el uso";
 
 // MARK: - Overage Balance
 "popover.overage_balance" = "Saldo";

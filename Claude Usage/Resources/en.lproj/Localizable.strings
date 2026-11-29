@@ -944,6 +944,8 @@
 "popover.banner.credentials_expired" = "Credentials expired. Update in Settings.";
 "popover.banner.refresh_failed" = "Refresh failed %d times";
 "popover.banner.updated_ago" = "Updated %dm ago";
+"popover.provider_not_running.cached" = "%1$@ is not running · numbers from %2$@";
+"popover.provider_not_running.empty" = "%@ is not running · open it to see usage";
 
 // MARK: - Overage Balance
 "popover.overage_balance" = "Balance";

@@ -1055,3 +1055,5 @@
 "command_palette.detach_popover" = "Açılır pencereyi ayır";
 "command_palette.open_feedback" = "Geri bildirim penceresini aç";
 "command_palette.check_updates" = "Güncellemeleri denetle";
+"popover.provider_not_running.cached" = "%1$@ çalışmıyor · %2$@ verileri";
+"popover.provider_not_running.empty" = "%@ çalışmıyor · kullanımı görmek için açın";

@@ -195,6 +195,22 @@ struct PopoverContentView: View {
         }
     }
 
+    /// "Antigravity is not running" line for a provider whose app was closed at the
+    /// last refresh, with the time of the numbers still shown.
+    private func notRunningNotice(for entry: PopoverDisplayEntry) -> String? {
+        guard manager.unavailableProviderProfiles.contains(entry.profile.id) else { return nil }
+        let name = entry.snapshot.provider.displayName
+        guard !entry.snapshot.primaryRows.isEmpty else {
+            return String(format: "popover.provider_not_running.empty".localized, name)
+        }
+        let fetchedAt = entry.snapshot.fetchedAt
+        let time = fetchedAt.formatted(
+            date: Calendar.current.isDateInToday(fetchedAt) ? .omitted : .abbreviated,
+            time: .shortened
+        )
+        return String(format: "popover.provider_not_running.cached".localized, name, time)
+    }
+
     private var profileSections: some View {
             VStack(alignment: .leading, spacing: 6) {
                 if displayEntries.isEmpty {
@@ -208,7 +224,8 @@ struct PopoverContentView: View {
                             initials: profileInitials(for: entry.profile.name),
                             showInsights: showInsights && displayEntries.count == 1 && entry.profile.providerKind == .claude,
                             insightsUsage: displayEntries.count == 1 ? selectedClaudeUsageForInsights : nil,
-                            showFooter: displayEntries.count == 1 && entry.profile.providerKind == .claude
+                            showFooter: displayEntries.count == 1 && entry.profile.providerKind == .claude,
+                            notRunningNotice: notRunningNotice(for: entry)
                         )
                     }
                 }
@@ -371,6 +388,7 @@ struct PopoverUsageSection: View {
     let showInsights: Bool
     let insightsUsage: ClaudeUsage?
     let showFooter: Bool
+    var notRunningNotice: String? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -430,7 +448,23 @@ struct PopoverUsageSection: View {
             .padding(.horizontal, 14)
             .padding(.top, 8)
 
+            if let notRunningNotice {
+                HStack(spacing: 5) {
+                    Image(systemName: "pause.circle.fill")
+                        .font(.system(size: 10, weight: .semibold))
+                    Text(notRunningNotice)
+                        .font(.system(size: 10, weight: .medium))
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .foregroundColor(.orange)
+                .padding(.horizontal, 14)
+                .padding(.top, 4)
+            }
+
             SmartUsageDashboard(snapshot: snapshot)
+                // Old numbers stay readable but look clearly out of date.
+                .opacity(notRunningNotice == nil ? 1 : 0.5)
 
             if showInsights, let insightsUsage {
                 PopoverDivider()

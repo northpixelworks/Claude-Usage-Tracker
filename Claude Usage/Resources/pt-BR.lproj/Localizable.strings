@@ -1063,3 +1063,5 @@
 "command_palette.detach_popover" = "Destacar popover";
 "command_palette.open_feedback" = "Abrir janela de feedback";
 "command_palette.check_updates" = "Verificar atualizações";
+"popover.provider_not_running.cached" = "%1$@ não está aberto · dados das %2$@";
+"popover.provider_not_running.empty" = "%@ não está aberto · abra-o para ver o uso";

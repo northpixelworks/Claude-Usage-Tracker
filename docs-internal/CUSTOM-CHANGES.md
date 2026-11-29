@@ -9,6 +9,7 @@ This file helps track what we've changed so upstream merges stay manageable.
 
 - The popover sizes to its real content, never taller than the screen it opens on (`popoverMaxContentHeight`). If the sections still don't fit, only they scroll (`ViewThatFits` + `ScrollView`) and the header stays visible. Spacing around the header, sections and usage rows is tighter. Before, with Claude + Antigravity on a 1080-pt screen, the popover was taller than the screen and its top slid under the menu bar.
 - `AntigravityUsageProviderFetcher` reports "Antigravity is not running" as `.apiServiceUnavailable` instead of `.apiUnauthorized`, and `refreshProfiles` skips that case (keeps the cached snapshot, no failure counted). Before, a closed Antigravity showed the "credentials expired" banner. "No quota data, sign in" stays `.apiUnauthorized`.
+- Follow-up (PR #2 review): the section of a closed provider shows an orange "<Provider> is not running · numbers from <time>" line (or "open it to see usage" without cached numbers) and greys out its rows (`unavailableProviderProfiles`, keys `popover.provider_not_running.*` in all languages). The height cap uses the anchor button's screen captured when the popover opens (`popoverAnchorScreen`), or the detached window's screen, not the mouse position.
 
 ## Red/green pace colors — 2026-11-09
 

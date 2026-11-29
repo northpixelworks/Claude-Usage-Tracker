@@ -19,6 +19,12 @@ class MenuBarManager: NSObject, ObservableObject {
     @Published private(set) var consecutiveRefreshFailures: Int = 0
     @Published private(set) var lastRefreshError: String? = nil
     @Published private(set) var lastSuccessfulRefreshTime: Date? = nil
+    /// Provider profiles whose app was closed at the last refresh (e.g. Antigravity).
+    /// The popover marks their cached numbers as not up to date.
+    @Published private(set) var unavailableProviderProfiles: Set<UUID> = []
+    /// Screen of the status bar button the popover is anchored to. Captured once per
+    /// open so the height cap matches where the popover really appears.
+    private var popoverAnchorScreen: NSScreen?
 
     // Multi-profile mode: track which profile's icon was clicked
     @Published private(set) var clickedProfileId: UUID?
@@ -614,6 +620,7 @@ class MenuBarManager: NSObject, ObservableObject {
         }
 
         guard let button = clickedButton else { return }
+        popoverAnchorScreen = button.window?.screen
 
         // In multi-profile mode, determine which profile was clicked
         if statusBarUIManager?.isInMultiProfileMode == true,
@@ -730,8 +737,7 @@ class MenuBarManager: NSObject, ObservableObject {
     /// Tallest the popover may be on the screen it opens on. A taller popover
     /// gets pushed up under the menu bar and its top is cut off.
     var popoverMaxContentHeight: CGFloat {
-        let mouse = NSEvent.mouseLocation
-        let screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main
+        let screen = detachedWindow?.screen ?? popoverAnchorScreen ?? NSScreen.main
         let visibleHeight = screen?.visibleFrame.height ?? Constants.WindowSizes.expandedPopoverMaxHeight
         // Leave room for the popover arrow and a small gap at the bottom.
         return max(300, min(Constants.WindowSizes.expandedPopoverMaxHeight, visibleHeight - 24))
@@ -1244,6 +1250,7 @@ class MenuBarManager: NSObject, ObservableObject {
                         let snapshot = try await fetchProviderSnapshot(for: profile)
                         guard canCommit(request) else { continue }
                         cachedProviderSnapshots[profile.id] = snapshot
+                        unavailableProviderProfiles.remove(profile.id)
                         usageHistory.recordProviderSnapshot(
                             for: profile.id, provider: profile.providerKind, snapshot: snapshot
                         )
@@ -1257,6 +1264,7 @@ class MenuBarManager: NSObject, ObservableObject {
                         // Antigravity is closed: keep its last numbers and don't
                         // raise a refresh or credentials banner for it.
                         LoggingService.shared.log("Antigravity not running; keeping cached usage for '\(profile.name)'")
+                        unavailableProviderProfiles.insert(profile.id)
                         continue
                     }
                     failures.append(appError)
