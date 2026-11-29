@@ -1041,3 +1041,5 @@
 "notch.task.subagent" = "Sous-agent en cours";
 "notch.task.web" = "Navigation sur le Web";
 "notch.task.writing" = "Écriture de %@";
+"popover.provider_not_running.cached" = "%1$@ n'est pas lancé · chiffres de %2$@";
+"popover.provider_not_running.empty" = "%@ n'est pas lancé · ouvrez-le pour voir l'utilisation";

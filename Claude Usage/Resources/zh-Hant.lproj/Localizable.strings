@@ -952,6 +952,8 @@
 "popover.banner.credentials_expired" = "憑證已過期。請在設定中更新。";
 "popover.banner.refresh_failed" = "重新整理失敗 %d 次";
 "popover.banner.updated_ago" = "%d 分鐘前更新";
+"popover.provider_not_running.cached" = "%1$@ 未執行 · 數據截至 %2$@";
+"popover.provider_not_running.empty" = "%@ 未執行 · 開啟後即可查看用量";
 
 // MARK: - Overage Balance
 "popover.overage_balance" = "餘額";

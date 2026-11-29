@@ -917,6 +917,8 @@
 "popover.banner.credentials_expired" = "Облікові дані застаріли. Оновіть у Налаштуваннях.";
 "popover.banner.refresh_failed" = "Оновлення не вдалося %d разів";
 "popover.banner.updated_ago" = "Оновлено %dхв тому";
+"popover.provider_not_running.cached" = "%1$@ не запущено · дані на %2$@";
+"popover.provider_not_running.empty" = "%@ не запущено · відкрийте, щоб побачити використання";
 
 /* ==================== */
 /* MARK: - Settings Sections (Additional) */
