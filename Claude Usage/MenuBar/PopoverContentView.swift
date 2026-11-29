@@ -172,7 +172,31 @@ struct PopoverContentView: View {
                 }
             }
 
-            VStack(alignment: .leading, spacing: 10) {
+            // Sections scroll only when they don't fit the screen, so the header
+            // (and the top of the menu) always stays visible.
+            ViewThatFits(in: .vertical) {
+                profileSections
+                ScrollView(.vertical, showsIndicators: false) {
+                    profileSections
+                }
+            }
+        }
+        .padding(.bottom, 6)
+        .frame(width: 320)
+        .frame(maxHeight: manager.popoverMaxContentHeight, alignment: .top)
+        .background(VisualEffectBackground())
+        .opacity(appeared ? 1 : 0)
+        .scaleEffect(appeared ? 1 : 0.96, anchor: .top)
+        .onAppear {
+            appeared = false
+            withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) {
+                appeared = true
+            }
+        }
+    }
+
+    private var profileSections: some View {
+            VStack(alignment: .leading, spacing: 6) {
                 if displayEntries.isEmpty {
                     PopoverEmptyStateView()
                 } else {
@@ -189,19 +213,7 @@ struct PopoverContentView: View {
                     }
                 }
             }
-            .padding(.top, 8)
-        }
-        .padding(.bottom, 8)
-        .frame(width: 320)
-        .background(VisualEffectBackground())
-        .opacity(appeared ? 1 : 0)
-        .scaleEffect(appeared ? 1 : 0.96, anchor: .top)
-        .onAppear {
-            appeared = false
-            withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) {
-                appeared = true
-            }
-        }
+            .padding(.top, 6)
     }
 }
 
@@ -306,7 +318,7 @@ struct SmartHeader: View {
             }
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 10)
+        .padding(.vertical, 7)
     }
 }
 
@@ -416,8 +428,7 @@ struct PopoverUsageSection: View {
                 }
             }
             .padding(.horizontal, 14)
-            .padding(.top, 12)
-            .padding(.bottom, 4)
+            .padding(.top, 8)
 
             SmartUsageDashboard(snapshot: snapshot)
 
@@ -522,7 +533,7 @@ struct SmartUsageDashboard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 4) {
             // Render provider-neutral metric rows
             ForEach(snapshot.primaryRows) { row in
                 UsageRow(
@@ -571,7 +582,7 @@ struct SmartUsageDashboard: View {
             }
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 8)
+        .padding(.vertical, 6)
     }
 }
 
@@ -718,7 +729,7 @@ struct UsageRow: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: 4) {
             // Title row with percentage
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 1) {
@@ -806,7 +817,7 @@ struct UsageRow: View {
             }
         }
         .padding(.horizontal, 10)
-        .padding(.vertical, 8)
+        .padding(.vertical, 6)
         .background(
             RoundedRectangle(cornerRadius: 8)
                 .strokeBorder(Color.primary.opacity(0.1), lineWidth: 0.5)

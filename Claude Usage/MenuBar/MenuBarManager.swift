@@ -587,7 +587,7 @@ class MenuBarManager: NSObject, ObservableObject {
         )
 
         let hostingController = NSHostingController(rootView: contentView)
-        hostingController.preferredContentSize = preferredPopoverSize()
+        hostingController.preferredContentSize = preferredPopoverSize(for: hostingController)
         hostingController.sizingOptions = .preferredContentSize
         return hostingController
     }
@@ -727,15 +727,32 @@ class MenuBarManager: NSObject, ObservableObject {
         refreshUsage()
     }
 
-    private func preferredPopoverSize() -> NSSize {
+    /// Tallest the popover may be on the screen it opens on. A taller popover
+    /// gets pushed up under the menu bar and its top is cut off.
+    var popoverMaxContentHeight: CGFloat {
+        let mouse = NSEvent.mouseLocation
+        let screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main
+        let visibleHeight = screen?.visibleFrame.height ?? Constants.WindowSizes.expandedPopoverMaxHeight
+        // Leave room for the popover arrow and a small gap at the bottom.
+        return max(300, min(Constants.WindowSizes.expandedPopoverMaxHeight, visibleHeight - 24))
+    }
+
+    private func preferredPopoverSize(for controller: NSViewController? = nil) -> NSSize {
+        let width = Constants.WindowSizes.expandedPopoverWidth
+        let maxHeight = popoverMaxContentHeight
+
+        // Size to the real content when it is available.
+        if let view = (controller ?? popover?.contentViewController)?.view {
+            let fittingHeight = view.fittingSize.height
+            if fittingHeight > 0 {
+                return NSSize(width: width, height: min(maxHeight, ceil(fittingHeight)))
+            }
+        }
+
         let visibleProfileCount = max(popoverDisplayProfiles().count, 1)
         let computedHeight = Constants.WindowSizes.expandedPopoverBaseHeight
             + (CGFloat(visibleProfileCount) * Constants.WindowSizes.expandedPopoverSectionHeight)
-
-        return NSSize(
-            width: Constants.WindowSizes.expandedPopoverWidth,
-            height: min(Constants.WindowSizes.expandedPopoverMaxHeight, computedHeight)
-        )
+        return NSSize(width: width, height: min(maxHeight, computedHeight))
     }
 
     private func closePopover() {
