@@ -81,7 +81,9 @@ class AntigravityUsageProviderFetcher: UsageProviderFetcher {
     func fetchUsage(for profile: Profile) async throws -> ProviderUsageSnapshot {
         let endpoints = localService.endpoints()
         guard !endpoints.isEmpty else {
-            throw AppError(code: .apiUnauthorized, message: "Antigravity is not running. Open Antigravity (or agy) to read its usage.")
+            // Not a login problem: Antigravity is simply closed. Using
+            // .apiUnauthorized here wrongly showed "credentials expired".
+            throw AppError(code: .apiServiceUnavailable, message: "Antigravity is not running. Open Antigravity (or agy) to read its usage.")
         }
 
         var lastError: Error?

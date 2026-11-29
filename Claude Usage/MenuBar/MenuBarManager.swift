@@ -1253,6 +1253,12 @@ class MenuBarManager: NSObject, ObservableObject {
                 } catch {
                     guard canCommit(request) else { continue }
                     let appError = AppError.wrap(error)
+                    if profile.providerKind == .antigravity, appError.code == .apiServiceUnavailable {
+                        // Antigravity is closed: keep its last numbers and don't
+                        // raise a refresh or credentials banner for it.
+                        LoggingService.shared.log("Antigravity not running; keeping cached usage for '\(profile.name)'")
+                        continue
+                    }
                     failures.append(appError)
                     ErrorLogger.shared.log(appError, severity: .error)
                     // Keep the last successful cache/history; never synthesize an
