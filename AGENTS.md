@@ -5,12 +5,25 @@
 
 This repository is used by multiple coding agents. `AGENTS.md` is the single instruction file; keep durable project instructions here.
 
-### Start Here
-- [README.md](README.md) — README.
-- [ARCHITECTURE.md](ARCHITECTURE.md) — required reading: full app structure, data flow, modules, and gotchas.
-- [CONTRIBUTING.md](CONTRIBUTING.md) — contributing guide.
-- [SECURITY.md](SECURITY.md) — security policy.
-- [docs/AGENT_GUIDE.md](docs/AGENT_GUIDE.md) — agent guide.
+### Key Paths
+- `Claude Usage/App/` — entrypoint (`ClaudeUsageTrackerApp.swift`) and lifecycle (`AppDelegate.swift`).
+- `Claude Usage/MenuBar/MenuBarManager.swift` — central coordinator; owns the live refresh flow (`refreshProfiles`).
+- `Claude Usage/MenuBar/MenuBarIconRenderer.swift` — menu bar icon drawing; `NotchHUD/` beside it is the notch UI.
+- `Claude Usage/Shared/Services/Providers/` — Claude, Codex, Copilot and Antigravity usage fetchers.
+- `Claude Usage/Shared/Services/ProfileManager.swift`, `ProfileKeychainVault.swift` — profiles and stored credentials.
+- `Claude Usage/Shared/Storage/` — `DataStore`, `ProfileStore`, `SharedDataStore`.
+- `Claude Usage/Views/Settings/` — settings screens and design tokens.
+- `Claude UsageTests/` — XCTest suite.
+
+### Reference Docs
+Read only when the task needs it:
+- [ARCHITECTURE.md](ARCHITECTURE.md) — structural or multi-module changes, data flow, credential storage.
+- [README.md](README.md) — user-facing features or setup; [CONTRIBUTING.md](CONTRIBUTING.md) — contribution process.
+- [SECURITY.md](SECURITY.md) — security policy or vulnerability reporting.
+- [RELEASING.md](RELEASING.md) — releases; [.github/CI-README.md](.github/CI-README.md) — CI changes.
+- [docs-internal/WORKFLOW.md](docs-internal/WORKFLOW.md) — fork remotes and upstream syncs.
+- [docs-internal/CUSTOM-CHANGES.md](docs-internal/CUSTOM-CHANGES.md) — before changing or merging code that differs from upstream.
+- `docs-internal/done/` — finished task notes; search by topic, do not read in full.
 
 ### Stack
 | | |
@@ -54,7 +67,3 @@ open "Claude Usage.xcodeproj"   # then Cmd+B / Cmd+R in Xcode
 - Run the narrowest relevant verification first, then broader checks when risk warrants it.
 - If a command cannot run, record the blocker and the residual risk in the handoff.
 <!-- END:cross-agent-agent-rules -->
-
-## Notes
-
-Add project-specific architecture, testing, release, and safety rules above or in linked docs as they become stable. Keep this file concise enough to fit comfortably in agent context.
