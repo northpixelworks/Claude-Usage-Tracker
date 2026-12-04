@@ -5,6 +5,10 @@ This file helps track what we've changed so upstream merges stay manageable.
 
 ---
 
+## Opaque adaptive popover background — 2026-12-04
+
+- Replaced `VisualEffectBackground` (`NSVisualEffectView` `.hudWindow` + `.behindWindow` with a 25% black / 40% white tint) in `PopoverContentView` with an opaque adaptive `Color.popoverBackground` (`#1E1E21` in dark mode, `#F6F6F8` in light mode, extending via `.ignoresSafeArea()` outside the entrance `scaleEffect`). Over bright windows, `.hudWindow` + 25% black washed the dark popover out to mid-grey, let blurred background artifacts bleed through, and made colored text/icons look fuzzy/pixelated; on macOS 26/27 it also competed with `NSPopover`'s native Liquid Glass backdrop.
+
 ## Popover fits the screen; closed Antigravity is not a login error — 2026-11-29
 
 - The popover sizes to its real content, never taller than the screen it opens on (`popoverMaxContentHeight`). If the sections still don't fit, only they scroll (`ViewThatFits` + `ScrollView`) and the header stays visible. Spacing around the header, sections and usage rows is tighter. Before, with Claude + Antigravity on a 1080-pt screen, the popover was taller than the screen and its top slid under the menu bar.

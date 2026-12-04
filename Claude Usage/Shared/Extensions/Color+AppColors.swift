@@ -7,7 +7,10 @@ extension Color {
     /// Dark mode uses a bright green close to the system default.
     static let adaptiveGreen = Color(nsColor: .adaptiveGreen)
 
-
+    /// Opaque adaptive background for the menu bar popover and detached panel.
+    /// Avoids behind-window vibrancy washing out dark mode over bright windows
+    /// or double-compositing with macOS 26/27 Liquid Glass popovers.
+    static let popoverBackground = Color(nsColor: .popoverBackground)
 }
 
 extension NSColor {
@@ -20,5 +23,12 @@ extension NSColor {
         }
     }
 
-
+    /// Opaque adaptive background for the menu bar popover and detached panel.
+    static let popoverBackground = NSColor(name: nil) { appearance in
+        if appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua {
+            return NSColor(srgbRed: 30/255, green: 30/255, blue: 33/255, alpha: 1.0)
+        } else {
+            return NSColor(srgbRed: 246/255, green: 246/255, blue: 248/255, alpha: 1.0)
+        }
+    }
 }
