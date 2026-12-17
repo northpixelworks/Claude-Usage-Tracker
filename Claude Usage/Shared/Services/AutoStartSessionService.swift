@@ -262,9 +262,7 @@ final class AutoStartSessionService {
                 sessionPercentage = parseUtilization(utilization)
             }
             if let resetsAt = fiveHour["resets_at"] as? String {
-                let formatter = ISO8601DateFormatter()
-                formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-                sessionResetTime = formatter.date(from: resetsAt) ?? sessionResetTime
+                sessionResetTime = ClaudeAPIService.parseResetTime(resetsAt) ?? sessionResetTime
                 hasOpenWindow = sessionResetTime > Date()
             }
         }
@@ -278,9 +276,7 @@ final class AutoStartSessionService {
                 weeklyPercentage = parseUtilization(utilization)
             }
             if let resetsAt = sevenDay["resets_at"] as? String {
-                let formatter = ISO8601DateFormatter()
-                formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-                weeklyResetTime = formatter.date(from: resetsAt) ?? weeklyResetTime
+                weeklyResetTime = ClaudeAPIService.parseResetTime(resetsAt) ?? weeklyResetTime
             }
         }
 
@@ -300,9 +296,7 @@ final class AutoStartSessionService {
                 sonnetPercentage = parseUtilization(utilization)
             }
             if let resetsAt = sevenDaySonnet["resets_at"] as? String {
-                let formatter = ISO8601DateFormatter()
-                formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-                sonnetResetTime = formatter.date(from: resetsAt)
+                sonnetResetTime = ClaudeAPIService.parseResetTime(resetsAt)
             }
         }
 

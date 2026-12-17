@@ -4,6 +4,17 @@ import XCTest
 @MainActor
 final class ProviderModelsTests: XCTestCase {
 
+    func testClaudeResetTimes() {
+        let session = Date(timeIntervalSince1970: 1_797_499_800)
+        let weekly = Date(timeIntervalSince1970: 1_797_728_400)
+        XCTAssertEqual(ClaudeAPIService.parseResetTime("2026-12-17T09:30:00+00:00"), session)
+        XCTAssertEqual(ClaudeAPIService.parseResetTime("2026-12-20T01:00:00+00:00"), weekly)
+        XCTAssertEqual(ClaudeAPIService.parseResetTime("2026-12-17T10:30:00+01:00"), session)
+        XCTAssertEqual(ClaudeAPIService.parseResetTime("2026-12-17T09:30:00.125000Z"),
+                       session.addingTimeInterval(0.125))
+        XCTAssertNil(ClaudeAPIService.parseResetTime("invalid"))
+    }
+
     // MARK: - UsageProviderKind Tests
 
     func testClaudeDisplayName() {

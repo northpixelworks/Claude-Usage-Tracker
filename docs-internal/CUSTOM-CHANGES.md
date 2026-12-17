@@ -521,3 +521,7 @@ Same strategy as §17: upstream built parallel versions of the fork's provider s
 - `ProfileManager.addAntigravityProfileIfNeeded()`: once (`didAutoAddAntigravityProfile`), if Antigravity is used on this Mac, adds an "Antigravity" profile with session + week enabled, selected for the menu bar. The flag is set only after `ProfileStore.lastSaveSucceeded`.
 - `ProfileStore.loadProfiles()`: if the Keychain vault item no longer exists at all (`errSecItemNotFound`) while `profiles_v4` still points at it, recover with secret-free profiles and write a fresh vault. Before, every save failed with "Profile credentials could not be accessed securely" forever. A vault that exists but cannot be read still blocks writes (unchanged).
 - Tests: `AntigravityProviderTests`, `testMissingVaultRecoversInsteadOfBlockingSaves`, provider count 4.
+
+## Claude reset timestamps (2026-12-17)
+
+Claude now sometimes returns whole seconds in `resets_at`. The previous fractional-only parser discarded those dates, moving the session reset forward with every refresh and showing the default weekly reset. Both ClaudeAPIService and AutoStartSessionService now use the same ISO 8601 parser for whole and fractional seconds. ProviderModelsTests covers both formats, timezone offsets and invalid text.
