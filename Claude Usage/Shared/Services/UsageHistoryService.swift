@@ -174,22 +174,43 @@ class UsageHistoryService {
 
     // MARK: - Record Resets
 
-    /// Records a session reset snapshot
-    func recordSessionReset(for profileId: UUID, previousUsage: ClaudeUsage?, resetTime: Date) {
-        guard let usage = previousUsage else {
-            LoggingService.shared.logInfo("recordSessionReset: No previous usage data to record")
-            return
+    /// A corrected deadline alone is not a reset. Require two live readings
+    /// straddling a plausible boundary and independent evidence of a usage drop.
+    func recordClaudeRefresh(for profileId: UUID, previous: ClaudeUsage?, current: ClaudeUsage) {
+        let now = Date()
+        func confirmed(_ old: Date?, _ next: Date?, duration: TimeInterval) -> Bool {
+            guard let previous, let old, let next else { return false }
+            return previous.lastUpdated < old && old <= current.lastUpdated && current.lastUpdated <= now
+                && current.lastUpdated < next && next.timeIntervalSince(old) > 60
+                && old.timeIntervalSince(previous.lastUpdated) <= duration + 1
+                && next.timeIntervalSince(current.lastUpdated) <= duration + 1
         }
 
-        // Only record if there was actual usage
-        guard usage.sessionTokensUsed > 0 || usage.sessionPercentage > 0 else {
-            LoggingService.shared.logInfo("recordSessionReset: Skipping snapshot - no usage to record")
-            return
+        if let previous, let old = previous.observedSessionReset,
+           confirmed(old, current.observedSessionReset, duration: Constants.sessionWindow),
+           current.sessionPercentage < previous.sessionPercentage {
+            recordSessionReset(for: profileId, usage: previous, resetTime: old)
+        } else {
+            recordSessionPeriodic(for: profileId, usage: current)
         }
 
+        if let previous, let old = previous.observedWeeklyReset,
+           confirmed(old, current.observedWeeklyReset, duration: Constants.weeklyWindow),
+           current.weeklyPercentage < previous.weeklyPercentage {
+            recordWeeklyReset(for: profileId, usage: previous, resetTime: old)
+        } else {
+            recordWeeklyPeriodic(for: profileId, usage: current)
+        }
+    }
+
+    private func recordSessionReset(for profileId: UUID, usage: ClaudeUsage, resetTime: Date) {
         let snapshot = UsageSnapshot.fromSessionReset(usage, resetTime: resetTime)
 
         var history = loadHistory(for: profileId)
+        guard !history.snapshots.contains(where: {
+            $0.provider == "anthropic" && $0.resetType == snapshot.resetType
+                && abs($0.triggeringResetTime.timeIntervalSince(resetTime)) < 60
+        }) else { return }
         history.addSnapshot(snapshot)
 
         // Prune old session snapshots if exceeding limit
@@ -205,22 +226,14 @@ class UsageHistoryService {
         LoggingService.shared.logInfo("Recorded session reset snapshot for profile \(profileId.uuidString.prefix(8)): \(usage.sessionPercentage)% usage")
     }
 
-    /// Records a weekly reset snapshot
-    func recordWeeklyReset(for profileId: UUID, previousUsage: ClaudeUsage?, resetTime: Date) {
-        guard let usage = previousUsage else {
-            LoggingService.shared.logInfo("recordWeeklyReset: No previous usage data to record")
-            return
-        }
-
-        // Only record if there was actual usage
-        guard usage.weeklyTokensUsed > 0 || usage.weeklyPercentage > 0 else {
-            LoggingService.shared.logInfo("recordWeeklyReset: Skipping snapshot - no usage to record")
-            return
-        }
-
+    private func recordWeeklyReset(for profileId: UUID, usage: ClaudeUsage, resetTime: Date) {
         let snapshot = UsageSnapshot.fromWeeklyReset(usage, resetTime: resetTime)
 
         var history = loadHistory(for: profileId)
+        guard !history.snapshots.contains(where: {
+            $0.provider == "anthropic" && $0.resetType == snapshot.resetType
+                && abs($0.triggeringResetTime.timeIntervalSince(resetTime)) < 60
+        }) else { return }
         history.addSnapshot(snapshot)
         saveHistory(history, for: profileId)
 
@@ -266,6 +279,7 @@ class UsageHistoryService {
         // Create periodic snapshot
         let snapshot = UsageSnapshot(
             resetType: .sessionReset,
+            isPeriodic: true,
             sessionTokensUsed: usage.sessionTokensUsed,
             sessionPercentage: usage.sessionPercentage,
             triggeringResetTime: now
@@ -303,6 +317,7 @@ class UsageHistoryService {
         // Create periodic snapshot
         let snapshot = UsageSnapshot(
             resetType: .weeklyReset,
+            isPeriodic: true,
             weeklyTokensUsed: usage.weeklyTokensUsed,
             weeklyPercentage: usage.weeklyPercentage,
             opusWeeklyTokensUsed: usage.opusWeeklyTokensUsed,

@@ -525,3 +525,9 @@ Same strategy as §17: upstream built parallel versions of the fork's provider s
 ## Claude reset timestamps (2026-12-17)
 
 Claude now sometimes returns whole seconds in `resets_at`. The previous fractional-only parser discarded those dates, moving the session reset forward with every refresh and showing the default weekly reset. Both ClaudeAPIService and AutoStartSessionService now use the same ISO 8601 parser for whole and fractional seconds. ProviderModelsTests covers both formats, timezone offsets and invalid text.
+
+## Claude reset history safeguards (2026-12-17)
+
+Only the live Claude usage response supplies reset evidence. The two optional observation dates in ClaudeUsage are intentionally excluded from CodingKeys. Display estimates, startup caches and responses without a complete supported date and numeric usage cannot trigger a history reset.
+
+UsageHistoryService.recordClaudeRefresh checks each window independently. The previous observation must precede the old deadline, the current observation must reach it, and the next deadline must be plausible and in the future. Usage must fall. Repeated boundaries are ignored. This deliberately skips uncertain events, including resets across missing data or restarts. Routine samples retain their chart series, carry isPeriodic in JSON, export as sessionSample or weeklySample in CSV and supply no reset time to the chart adapter. Older records remain unchanged.

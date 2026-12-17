@@ -35,13 +35,7 @@ class MenuBarManager: NSObject, ObservableObject {
     // Track when refresh was last triggered (for distinguishing user vs auto refresh)
     private var lastRefreshTriggerTime: Date = .distantPast
 
-    // Track last known reset times for history recording
-    private var lastKnownSessionResetTime: [UUID: Date] = [:]
-    private var lastKnownWeeklyResetTime: [UUID: Date] = [:]
     private var lastKnownAPIResetTime: [UUID: Date] = [:]
-
-    // Track if a reset was just recorded to prevent duplicate periodic snapshots
-    private var resetJustRecorded: [UUID: (session: Bool, weekly: Bool)] = [:]
 
     // Popover for beautiful SwiftUI interface
     private var popover: NSPopover?
@@ -372,18 +366,12 @@ class MenuBarManager: NSObject, ObservableObject {
         statusBarUIManager = nil
 
         // Clean up history tracking dictionaries to prevent memory leaks
-        lastKnownSessionResetTime.removeAll()
-        lastKnownWeeklyResetTime.removeAll()
         lastKnownAPIResetTime.removeAll()
-        resetJustRecorded.removeAll()
     }
 
     /// Cleans up tracking data for a specific profile (called when profile is deleted)
     func cleanupProfile(_ profileId: UUID) {
-        lastKnownSessionResetTime.removeValue(forKey: profileId)
-        lastKnownWeeklyResetTime.removeValue(forKey: profileId)
         lastKnownAPIResetTime.removeValue(forKey: profileId)
-        resetJustRecorded.removeValue(forKey: profileId)
         autoSwitchedProfileIds.remove(profileId)
     }
 
@@ -1228,12 +1216,7 @@ class MenuBarManager: NSObject, ObservableObject {
                         let newUsage = try await fetchUsageForProfile(profile)
                         guard canCommit(request) else { continue }
                         let previous = profileManager.profiles.first { $0.id == profile.id }?.claudeUsage
-                        checkAndRecordSessionReset(profileId: profile.id, previousUsage: previous, newUsage: newUsage)
-                        checkAndRecordWeeklyReset(profileId: profile.id, previousUsage: previous, newUsage: newUsage)
-                        let flags = resetJustRecorded[profile.id] ?? (session: false, weekly: false)
-                        if !flags.session { usageHistory.recordSessionPeriodic(for: profile.id, usage: newUsage) }
-                        if !flags.weekly { usageHistory.recordWeeklyPeriodic(for: profile.id, usage: newUsage) }
-                        resetJustRecorded[profile.id] = (session: false, weekly: false)
+                        usageHistory.recordClaudeRefresh(for: profile.id, previous: previous, current: newUsage)
                         profileManager.saveClaudeUsage(newUsage, for: profile.id)
 
                         if let active = profileManager.activeProfile, active.id == profile.id {
@@ -1516,93 +1499,6 @@ class MenuBarManager: NSObject, ObservableObject {
         let calendar = Calendar.current
         let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: date)
         return calendar.date(from: components) ?? date
-    }
-
-    /// Checks if a session reset occurred and records a snapshot if so
-    private func checkAndRecordSessionReset(
-        profileId: UUID,
-        previousUsage: ClaudeUsage?,
-        newUsage: ClaudeUsage
-    ) {
-        let lastKnown = lastKnownSessionResetTime[profileId]
-        let newResetTime = normalizeToMinute(newUsage.sessionResetTime)
-
-        // First time seeing this profile - just record the reset time
-        if lastKnown == nil {
-            lastKnownSessionResetTime[profileId] = newResetTime
-            return
-        }
-
-        // Normalize the last known time for comparison
-        let normalizedLastKnown = normalizeToMinute(lastKnown!)
-
-        // Check if reset time changed (indicates a reset occurred)
-        // Use != instead of > to handle clock changes and backward time jumps
-        if newResetTime != normalizedLastKnown {
-            // Reset detected! Record snapshot of the previous usage
-            LoggingService.shared.log("History: Session reset detected for profile \(profileId.uuidString.prefix(8)). Old: \(normalizedLastKnown), New: \(newResetTime)")
-            if let prevUsage = previousUsage {
-                Task { @MainActor in
-                    usageHistory.recordSessionReset(
-                        for: profileId,
-                        previousUsage: prevUsage,
-                        resetTime: prevUsage.sessionResetTime  // Use original reset time, not normalized
-                    )
-                }
-            }
-
-            // Mark that session reset was just recorded to prevent duplicate periodic snapshot
-            var flags = resetJustRecorded[profileId] ?? (session: false, weekly: false)
-            flags.session = true
-            resetJustRecorded[profileId] = flags
-        }
-
-        // Update the last known reset time
-        lastKnownSessionResetTime[profileId] = newResetTime
-    }
-
-    /// Checks if a weekly reset occurred and records a snapshot if so
-    private func checkAndRecordWeeklyReset(
-        profileId: UUID,
-        previousUsage: ClaudeUsage?,
-        newUsage: ClaudeUsage
-    ) {
-        let lastKnown = lastKnownWeeklyResetTime[profileId]
-        let newResetTime = normalizeToMinute(newUsage.weeklyResetTime)
-
-        // First time seeing this profile - just record the reset time
-        if lastKnown == nil {
-            lastKnownWeeklyResetTime[profileId] = newResetTime
-            LoggingService.shared.log("History: Initial weekly reset time for profile \(profileId.uuidString.prefix(8)): \(newResetTime)")
-            return
-        }
-
-        // Normalize the last known time for comparison
-        let normalizedLastKnown = normalizeToMinute(lastKnown!)
-
-        // Check if reset time changed (indicates a reset occurred)
-        // Use != instead of > to handle clock changes and backward time jumps
-        if newResetTime != normalizedLastKnown {
-            // Reset detected! Record snapshot of the previous usage
-            LoggingService.shared.log("History: Weekly reset detected for profile \(profileId.uuidString.prefix(8)). Old: \(normalizedLastKnown), New: \(newResetTime)")
-            if let prevUsage = previousUsage {
-                Task { @MainActor in
-                    usageHistory.recordWeeklyReset(
-                        for: profileId,
-                        previousUsage: prevUsage,
-                        resetTime: prevUsage.weeklyResetTime  // Use original reset time, not normalized
-                    )
-                }
-            }
-
-            // Mark that weekly reset was just recorded to prevent duplicate periodic snapshot
-            var flags = resetJustRecorded[profileId] ?? (session: false, weekly: false)
-            flags.weekly = true
-            resetJustRecorded[profileId] = flags
-        }
-
-        // Update the last known reset time
-        lastKnownWeeklyResetTime[profileId] = newResetTime
     }
 
     /// Checks if a billing cycle reset occurred and records a snapshot if so

@@ -166,7 +166,7 @@ enum ClaudeHistoryAdapter {
                     timestamp: snapshot.timestamp,
                     value: pct,
                     unit: .percentage,
-                    resetTime: snapshot.triggeringResetTime
+                    resetTime: snapshot.isPeriodic == true ? nil : snapshot.triggeringResetTime
                 ))
             }
 
@@ -178,7 +178,7 @@ enum ClaudeHistoryAdapter {
                     timestamp: snapshot.timestamp,
                     value: pct,
                     unit: .percentage,
-                    resetTime: snapshot.triggeringResetTime
+                    resetTime: snapshot.isPeriodic == true ? nil : snapshot.triggeringResetTime
                 ))
             }
 

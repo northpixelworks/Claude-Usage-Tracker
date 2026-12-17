@@ -15,6 +15,85 @@ final class ProviderModelsTests: XCTestCase {
         XCTAssertNil(ClaudeAPIService.parseResetTime("invalid"))
     }
 
+    func testResetEvidenceRequiresCompleteTimestampAndNumericUsage() {
+        let valid = "2026-12-17T09:30:00+00:00"
+        for value: Any in [NSNull(), 1797499800, "", "unknown", valid + "junk", "2026-12-17T09:30:00",
+                           "2026-02-31T12:00:00Z", "2026-12-17T25:00:00Z"] {
+            XCTAssertNil(ClaudeAPIService.observedReset(["resets_at": value, "utilization": 10]))
+        }
+        for value: Any in [NSNull(), false, "unknown", -1, 101] {
+            XCTAssertNil(ClaudeAPIService.observedReset(["resets_at": valid, "utilization": value]))
+        }
+        XCTAssertNil(ClaudeAPIService.observedReset(nil))
+        XCTAssertNil(ClaudeAPIService.observedReset(["utilization": 0]))
+        XCTAssertNil(ClaudeAPIService.observedReset(["resets_at": valid]))
+        for date in [valid, "2026-12-17T09:30:00.000000Z"] {
+            XCTAssertEqual(ClaudeAPIService.observedReset(["resets_at": date, "utilization": 0]),
+                           Date(timeIntervalSince1970: 1_797_499_800))
+        }
+    }
+
+    func testClaudeHistoryOnlyRecordsConfirmedResets() throws {
+        let suite = "ClaudeResetTests-\(UUID())"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let history = UsageHistoryService(defaults: defaults)
+        let boundary = Date().addingTimeInterval(-30)
+        var old = ClaudeUsage.empty
+        old.lastUpdated = boundary.addingTimeInterval(-30)
+        old.sessionPercentage = 90
+        old.weeklyPercentage = 60
+        old.observedSessionReset = boundary
+        old.observedWeeklyReset = boundary
+        var next = ClaudeUsage.empty
+        next.lastUpdated = boundary.addingTimeInterval(15)
+        next.observedSessionReset = boundary.addingTimeInterval(Constants.sessionWindow)
+        next.observedWeeklyReset = boundary.addingTimeInterval(Constants.weeklyWindow)
+
+        func check(_ before: ClaudeUsage?, _ after: ClaudeUsage, session: Int = 0, weekly: Int = 0,
+                   line: UInt = #line) {
+            let id = UUID()
+            for _ in 0..<2 {
+                history.recordClaudeRefresh(for: id, previous: before, current: after)
+            }
+            let rows = history.loadHistory(for: id).snapshots
+            let resets = rows.filter { $0.isPeriodic != true }
+            for sample in rows where sample.isPeriodic == true {
+                XCTAssertNil(ClaudeHistoryAdapter.historyPoints(from: sample).first?.resetTime, line: line)
+            }
+            XCTAssertEqual(rows.count, 2, line: line) // one sample or reset per window
+            XCTAssertEqual(resets.filter { $0.resetType == .sessionReset }.count, session, line: line)
+            XCTAssertEqual(resets.filter { $0.resetType == .weeklyReset }.count, weekly, line: line)
+            XCTAssertTrue(resets.allSatisfy { $0.triggeringResetTime == boundary }, line: line)
+        }
+
+        check(nil, next)
+        check(old, next, session: 1, weekly: 1)
+        check(try JSONDecoder().decode(ClaudeUsage.self, from: JSONEncoder().encode(old)), next)
+        var changed = next
+        changed.observedSessionReset = nil
+        check(old, changed, weekly: 1)
+        changed.observedWeeklyReset = nil
+        check(old, changed)
+        check(changed, next)
+        changed = next
+        changed.lastUpdated = boundary.addingTimeInterval(-1)
+        check(old, changed)
+        changed.lastUpdated = old.lastUpdated.addingTimeInterval(-1)
+        check(old, changed)
+        changed = next
+        changed.sessionPercentage = 91
+        changed.weeklyPercentage = 60
+        check(old, changed)
+        changed = next
+        changed.observedSessionReset = boundary.addingTimeInterval(30)
+        changed.observedWeeklyReset = boundary.addingTimeInterval(-10)
+        check(old, changed)
+        changed.observedSessionReset = boundary.addingTimeInterval(86400)
+        changed.observedWeeklyReset = boundary.addingTimeInterval(864000)
+        check(old, changed)
+    }
+
     // MARK: - UsageProviderKind Tests
 
     func testClaudeDisplayName() {

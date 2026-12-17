@@ -61,6 +61,11 @@ struct ClaudeUsage: Codable, Equatable {
     /// The UI then shows "no data" instead of a misleading empty bar.
     var weeklyDataUnavailable: Bool = false
 
+    // Deliberately absent from CodingKeys. Display defaults, restored caches and
+    // other sources cannot establish a reset without two fresh API observations.
+    var observedSessionReset: Date? = nil
+    var observedWeeklyReset: Date? = nil
+
     /// Remaining percentage (100 - used percentage)
     var remainingPercentage: Double {
         max(0, 100 - effectiveSessionPercentage)

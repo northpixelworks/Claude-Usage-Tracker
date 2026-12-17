@@ -819,6 +819,25 @@ class ClaudeAPIService: APIServiceProtocol {
         return try? format.parse(value)
     }
 
+    /// Only complete, known timestamp formats and real usage readings can
+    /// establish a history boundary. A permissive date parser can accept prefixes.
+    static func observedReset(_ window: [String: Any]?) -> Date? {
+        guard let value = window?["resets_at"] as? String,
+              value.range(of: #"\A[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,9})?(?:Z|[+-](?:0[0-9]|1[0-4]):[0-5][0-9])\z"#,
+                          options: .regularExpression) != nil,
+              let percent = window?["utilization"] as? NSNumber,
+              CFGetTypeID(percent) != CFBooleanGetTypeID(),
+              (0...100).contains(percent.doubleValue) else { return nil }
+        // ISO8601FormatStyle silently rolls invalid dates (e.g. Feb 31) forward.
+        let validator = DateFormatter()
+        validator.locale = Locale(identifier: "en_US_POSIX")
+        validator.dateFormat = "yyyy-MM-dd'T'HH:mm:ss"
+        validator.timeZone = TimeZone(secondsFromGMT: 0)
+        validator.isLenient = false
+        guard validator.date(from: String(value.prefix(19))) != nil else { return nil }
+        return parseResetTime(value)
+    }
+
     private func parseUsageResponse(_ data: Data, accountKey: String) throws -> ClaudeUsage {
         // Parse Claude's actual API response structure
 
@@ -973,7 +992,9 @@ class ClaudeAPIService: APIServiceProtocol {
                 costCurrency: nil,
                 lastUpdated: Date(),
                 userTimezone: .current,
-                weeklyDataUnavailable: weeklyDataUnavailable
+                weeklyDataUnavailable: weeklyDataUnavailable,
+                observedSessionReset: Self.observedReset(json["five_hour"] as? [String: Any]),
+                observedWeeklyReset: weeklyDataUnavailable ? nil : Self.observedReset(json["seven_day"] as? [String: Any])
             )
 
             return usage

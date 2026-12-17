@@ -57,7 +57,11 @@ struct UsageSnapshot: Codable, Identifiable, Equatable {
     let apiPrepaidCreditsCents: Int?
     let apiCurrency: String?
 
-    // The reset time that triggered this snapshot
+    // Older files use resetType for both chart series and reset events.
+    // Keep that grouping, but distinguish routine samples from actual resets.
+    let isPeriodic: Bool?
+
+    // For periodic samples this is the sample time for legacy readers.
     let triggeringResetTime: Date
 
     init(
@@ -65,6 +69,7 @@ struct UsageSnapshot: Codable, Identifiable, Equatable {
         timestamp: Date = Date(),
         resetType: ResetType,
         provider: String? = nil,
+        isPeriodic: Bool? = nil,
         sessionTokensUsed: Int? = nil,
         sessionPercentage: Double? = nil,
         weeklyTokensUsed: Int? = nil,
@@ -86,6 +91,7 @@ struct UsageSnapshot: Codable, Identifiable, Equatable {
         self.timestamp = timestamp
         self.resetType = resetType
         self.provider = provider
+        self.isPeriodic = isPeriodic
         self.sessionTokensUsed = sessionTokensUsed
         self.sessionPercentage = sessionPercentage
         self.weeklyTokensUsed = weeklyTokensUsed
@@ -261,7 +267,9 @@ struct UsageHistoryData: Codable, Equatable {
 
         for snapshot in snapshots.sorted(by: { $0.timestamp > $1.timestamp }) {
             let timestamp = dateFormatter.string(from: snapshot.timestamp)
-            let resetType = snapshot.resetType.rawValue
+            let resetType = snapshot.isPeriodic == true
+                ? (snapshot.resetType == .sessionReset ? "sessionSample" : "weeklySample")
+                : snapshot.resetType.rawValue
 
             let sessionPct = snapshot.sessionPercentage.map { String(format: "%.1f", $0) } ?? ""
             let sessionTokens = snapshot.sessionTokensUsed.map { String($0) } ?? ""
