@@ -838,31 +838,32 @@ class ClaudeAPIService: APIServiceProtocol {
         return parseResetTime(value)
     }
 
-    private func parseUsageResponse(_ data: Data, accountKey: String) throws -> ClaudeUsage {
+    func parseUsageResponse(_ data: Data, accountKey: String,
+                            highWaterMarks: WeeklyHighWaterMarks? = nil) throws -> ClaudeUsage {
         // Parse Claude's actual API response structure
 
         if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
             // Extract session usage (five_hour)
             var sessionPercentage = 0.0
-            var sessionResetTime = Date().addingTimeInterval(5 * 3600)
+            var sessionReset: Date? = nil
             if let fiveHour = json["five_hour"] as? [String: Any] {
                 if let utilization = fiveHour["utilization"] {
                     sessionPercentage = parseUtilization(utilization)
                 }
                 if let resetsAt = fiveHour["resets_at"] as? String {
-                    sessionResetTime = Self.parseResetTime(resetsAt) ?? sessionResetTime
+                    sessionReset = Self.parseResetTime(resetsAt)
                 }
             }
 
             // Extract weekly usage (seven_day)
             var weeklyPercentage = 0.0
-            var weeklyResetTime = Date().nextMonday1259pm()
+            var weeklyReset: Date? = nil
             if let sevenDay = json["seven_day"] as? [String: Any] {
                 if let utilization = sevenDay["utilization"] {
                     weeklyPercentage = parseUtilization(utilization)
                 }
                 if let resetsAt = sevenDay["resets_at"] as? String {
-                    weeklyResetTime = Self.parseResetTime(resetsAt) ?? weeklyResetTime
+                    weeklyReset = Self.parseResetTime(resetsAt)
                 }
             }
 
@@ -916,9 +917,9 @@ class ClaudeAPIService: APIServiceProtocol {
             //  "scope":{"model":{"id":null,"display_name":"Fable"}}}
             // limits[] is therefore the source of truth: when an entry is
             // present it overrides whatever the legacy fields said.
-            let weeklyDataUnavailable = Self.weeklyHighWaterMarks.evaluate(
+            let weeklyDataUnavailable = (highWaterMarks ?? Self.weeklyHighWaterMarks).evaluate(
                 accountKey: accountKey,
-                weeklyResetTime: weeklyResetTime,
+                weeklyResetTime: weeklyReset,
                 weeklyPercentage: weeklyPercentage,
                 limits: json["limits"] as? [[String: Any]]
             )
@@ -971,11 +972,11 @@ class ClaudeAPIService: APIServiceProtocol {
                 sessionTokensUsed: sessionTokens,
                 sessionLimit: sessionLimit,
                 sessionPercentage: sessionPercentage,
-                sessionResetTime: sessionResetTime,
+                sessionResetTime: sessionReset ?? Date().addingTimeInterval(Constants.sessionWindow),
                 weeklyTokensUsed: weeklyTokens,
                 weeklyLimit: weeklyLimit,
                 weeklyPercentage: weeklyPercentage,
-                weeklyResetTime: weeklyResetTime,
+                weeklyResetTime: weeklyReset ?? Date().nextMonday1259pm(),
                 opusWeeklyTokensUsed: opusTokens,
                 opusWeeklyPercentage: opusPercentage,
                 sonnetWeeklyTokensUsed: sonnetTokens,
@@ -993,6 +994,8 @@ class ClaudeAPIService: APIServiceProtocol {
                 lastUpdated: Date(),
                 userTimezone: .current,
                 weeklyDataUnavailable: weeklyDataUnavailable,
+                sessionResetKnown: sessionReset != nil,
+                weeklyResetKnown: weeklyReset != nil,
                 observedSessionReset: Self.observedReset(json["five_hour"] as? [String: Any]),
                 observedWeeklyReset: weeklyDataUnavailable ? nil : Self.observedReset(json["seven_day"] as? [String: Any])
             )
@@ -1062,9 +1065,16 @@ class ClaudeAPIService: APIServiceProtocol {
         }
 
         /// Returns whether the weekly figure is a data gap and records real figures.
-        func evaluate(accountKey: String, weeklyResetTime: Date, weeklyPercentage: Double,
+        func evaluate(accountKey: String, weeklyResetTime: Date?, weeklyPercentage: Double,
                       limits: [[String: Any]]?) -> Bool {
             lock.lock(); defer { lock.unlock() }
+            guard let weeklyResetTime else {
+                // Unknown reset: compare with the window still running, but never
+                // store a guessed window, which would discard the real one.
+                let running = marks[accountKey].flatMap { $0.resetTime > Date() ? $0.percent : nil }
+                return ClaudeAPIService.isWeeklyDataUnavailable(
+                    limits: limits, legacyWeeklyPercentage: weeklyPercentage, earlierPercentThisWeek: running ?? 0)
+            }
             // resets_at carries per-request fractional seconds: same window if within an hour.
             var earlier = 0.0
             if let mark = marks[accountKey], abs(mark.resetTime.timeIntervalSince(weeklyResetTime)) < 3600 {
@@ -1094,7 +1104,7 @@ class ClaudeAPIService: APIServiceProtocol {
     /// Parses usage data from Messages API rate limit response headers.
     /// Headers use format: anthropic-ratelimit-unified-{window}-{field}
     /// Utilization values are 0.0-1.0 (converted to 0-100 percentage).
-    private func parseUsageFromRateLimitHeaders(_ response: HTTPURLResponse) -> ClaudeUsage {
+    func parseUsageFromRateLimitHeaders(_ response: HTTPURLResponse) -> ClaudeUsage {
         func headerDouble(_ name: String) -> Double? {
             if let value = response.value(forHTTPHeaderField: name) {
                 return Double(value)
@@ -1157,7 +1167,9 @@ class ClaudeAPIService: APIServiceProtocol {
             overageBalance: nil,
             overageBalanceCurrency: nil,
             lastUpdated: Date(),
-            userTimezone: .current
+            userTimezone: .current,
+            sessionResetKnown: sessionResetTimestamp > 0,
+            weeklyResetKnown: weeklyResetTimestamp > 0
         )
     }
 

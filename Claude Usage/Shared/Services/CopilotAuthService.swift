@@ -7,19 +7,70 @@
 
 import Foundation
 
+/// Keeps the GitHub CLI token in the login Keychain. Earlier versions stored it
+/// unencrypted in UserDefaults; that copy is moved over once and removed only
+/// after the Keychain is confirmed to hold it.
+struct CopilotTokenStore {
+    static let legacyDefaultsKey = "copilot.cliToken.cache"
+
+    var defaults: UserDefaults = .standard
+    var vault: ProfileCredentialStorage = ProfileKeychainVault(service: "com.claudeusagetracker.copilot-cli-token")
+
+    func load() -> String? {
+        if let legacy = defaults.string(forKey: Self.legacyDefaultsKey) {
+            if let token = Self.normalized(legacy) {
+                save(token)
+                return token
+            }
+            defaults.removeObject(forKey: Self.legacyDefaultsKey)
+        }
+        return storedToken()
+    }
+
+    /// `nil` clears the stored token. A failed Keychain write leaves any older
+    /// unencrypted copy in place and never creates a new one.
+    func save(_ token: String?) {
+        let token = token.flatMap(Self.normalized)
+        do {
+            // Nothing to clear: don't create an empty Keychain item.
+            if token != nil || storedToken() != nil {
+                try vault.saveProfileVault(Data((token ?? "").utf8))
+            }
+            guard storedToken() == token else { throw KeychainError.invalidData }
+            defaults.removeObject(forKey: Self.legacyDefaultsKey)
+        } catch {
+            LoggingService.shared.logError("CopilotTokenStore: Keychain update failed: \(error.localizedDescription)")
+        }
+    }
+
+    private func storedToken() -> String? {
+        guard let data = try? vault.loadProfileVault() else { return nil }
+        return Self.normalized(String(decoding: data, as: UTF8.self))
+    }
+
+    private static func normalized(_ value: String) -> String? {
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
+    }
+}
+
 /// Service for managing GitHub Copilot authentication.
 /// Supports GitHub OAuth device flow for personal usage tracking.
 @MainActor
 class CopilotAuthService {
-    static let shared = CopilotAuthService()
+    /// Hosted unit tests get no store, so they never touch the real login.
+    static let shared = CopilotAuthService(
+        tokenStore: NSClassFromString("XCTestCase") == nil ? CopilotTokenStore() : nil
+    )
 
-    private let tokenCacheKey = "copilot.cliToken.cache"
+    private let tokenStore: CopilotTokenStore?
     private var cachedCLIToken: String?
     private var tokenRefreshTask: Task<String?, Never>?
 
-    private init() {
-        cachedCLIToken = UserDefaults.standard.string(forKey: tokenCacheKey)?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+    private init(tokenStore: CopilotTokenStore?) {
+        self.tokenStore = tokenStore
+        guard let tokenStore else { return }
+        cachedCLIToken = tokenStore.load()
 
         Task {
             _ = await refreshCLITokenIfNeeded()
@@ -130,11 +181,7 @@ class CopilotAuthService {
         tokenRefreshTask = nil
         cachedCLIToken = token?.isEmpty == false ? token : nil
 
-        if let cachedCLIToken {
-            UserDefaults.standard.set(cachedCLIToken, forKey: tokenCacheKey)
-        } else {
-            UserDefaults.standard.removeObject(forKey: tokenCacheKey)
-        }
+        tokenStore?.save(cachedCLIToken)
 
         return cachedCLIToken
     }

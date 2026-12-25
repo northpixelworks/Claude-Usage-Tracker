@@ -247,14 +247,13 @@ final class AutoStartSessionService {
 
         // Extract session usage (five_hour)
         var sessionPercentage = 0.0
-        var sessionResetTime = Date().addingTimeInterval(5 * 3600)
+        var sessionReset: Date? = nil
 
         // Whether a window is currently open, as opposed to merely unused. The
         // API omits `resets_at` when no window is running; when one is running
         // it is present and in the future. Percentage alone cannot tell these
         // apart, since an open window reads 0% until usage accrues past
-        // rounding. `sessionResetTime` above is synthesised when absent, so it
-        // cannot carry this signal — hence a separate flag.
+        // rounding.
         var hasOpenWindow = false
 
         if let fiveHour = json["five_hour"] as? [String: Any] {
@@ -262,21 +261,22 @@ final class AutoStartSessionService {
                 sessionPercentage = parseUtilization(utilization)
             }
             if let resetsAt = fiveHour["resets_at"] as? String {
-                sessionResetTime = ClaudeAPIService.parseResetTime(resetsAt) ?? sessionResetTime
-                hasOpenWindow = sessionResetTime > Date()
+                sessionReset = ClaudeAPIService.parseResetTime(resetsAt)
+                // An unreadable date still counts as open, so no extra session is started.
+                hasOpenWindow = sessionReset.map { $0 > Date() } ?? true
             }
         }
 
         // Extract weekly usage (seven_day)
         var weeklyPercentage = 0.0
-        var weeklyResetTime = Date().nextMonday1259pm()
+        var weeklyReset: Date? = nil
 
         if let sevenDay = json["seven_day"] as? [String: Any] {
             if let utilization = sevenDay["utilization"] {
                 weeklyPercentage = parseUtilization(utilization)
             }
             if let resetsAt = sevenDay["resets_at"] as? String {
-                weeklyResetTime = ClaudeAPIService.parseResetTime(resetsAt) ?? weeklyResetTime
+                weeklyReset = ClaudeAPIService.parseResetTime(resetsAt)
             }
         }
 
@@ -309,11 +309,11 @@ final class AutoStartSessionService {
             sessionTokensUsed: 0,
             sessionLimit: 0,
             sessionPercentage: sessionPercentage,
-            sessionResetTime: sessionResetTime,
+            sessionResetTime: sessionReset ?? Date().addingTimeInterval(Constants.sessionWindow),
             weeklyTokensUsed: weeklyTokens,
             weeklyLimit: weeklyLimit,
             weeklyPercentage: weeklyPercentage,
-            weeklyResetTime: weeklyResetTime,
+            weeklyResetTime: weeklyReset ?? Date().nextMonday1259pm(),
             opusWeeklyTokensUsed: opusTokens,
             opusWeeklyPercentage: opusPercentage,
             sonnetWeeklyTokensUsed: sonnetTokens,
@@ -329,7 +329,9 @@ final class AutoStartSessionService {
             costLimit: nil,
             costCurrency: nil,
             lastUpdated: Date(),
-            userTimezone: .current
+            userTimezone: .current,
+            sessionResetKnown: sessionReset != nil,
+            weeklyResetKnown: weeklyReset != nil
         )
         return (usage, hasOpenWindow)
     }

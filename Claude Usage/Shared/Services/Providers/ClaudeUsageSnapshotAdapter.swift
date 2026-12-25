@@ -24,7 +24,7 @@ enum ClaudeUsageSnapshotAdapter {
             title: "menubar.session_usage".localized,
             subtitle: "menubar.5_hour_window".localized,
             usedPercentage: usage.effectiveSessionPercentage,
-            resetTime: usage.sessionResetTime,
+            resetTime: usage.knownSessionResetTime,
             periodDuration: Constants.sessionWindow,
             supportsPaceMarkers: true,
             accentStyle: .primary
@@ -37,7 +37,7 @@ enum ClaudeUsageSnapshotAdapter {
             tag: "menubar.weekly".localized,
             subtitle: usage.weeklyDataUnavailable ? "menubar.no_data_from_anthropic".localized : nil,
             usedPercentage: usage.weeklyPercentage,
-            resetTime: usage.weeklyResetTime,
+            resetTime: usage.knownWeeklyResetTime,
             periodDuration: Constants.weeklyWindow,
             supportsPaceMarkers: !usage.weeklyDataUnavailable,
             accentStyle: .primary,

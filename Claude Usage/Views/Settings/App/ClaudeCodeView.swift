@@ -641,8 +641,8 @@ struct ClaudeCodeView: View {
                     let filledBlocks = max(0, min(10, (percentage + 5) / 10))
                     let emptyBlocks = 10 - filledBlocks
 
-                    if showPaceMarker {
-                        let markerPos = max(0, min(9, previewMarkerPosition))
+                    if showPaceMarker, let position = previewMarkerPosition {
+                        let markerPos = max(0, min(9, position))
                         let basePaceColor = previewPaceColor(percentage: percentage)
                         let paceColor = (isPerElement ? previewPaceOverrideColor(percentage: percentage) : nil) ?? basePaceColor
                         let fullBar = String(repeating: "▓", count: filledBlocks) + String(repeating: "░", count: emptyBlocks)
@@ -661,7 +661,7 @@ struct ClaudeCodeView: View {
                     }
                 }
 
-                if showResetTime {
+                if showResetTime, usage?.sessionResetKnown != false {
                     let resetTimeString = formatResetTime(usage?.sessionResetTime)
                     let resetPrefix = showResetLabel ? " → Reset: " : " → "
                     Text(resetPrefix + resetTimeString)
@@ -683,8 +683,8 @@ struct ClaudeCodeView: View {
                     let wFilled = max(0, min(10, (weeklyPct + 5) / 10))
                     let wEmpty = 10 - wFilled
                     let wBar = String(repeating: "▓", count: wFilled) + String(repeating: "░", count: wEmpty)
-                    if showWeeklyPaceMarker {
-                        let wMarkerPos = max(0, min(9, previewWeeklyMarkerPosition))
+                    if showWeeklyPaceMarker, let position = previewWeeklyMarkerPosition {
+                        let wMarkerPos = max(0, min(9, position))
                         let wChars = Array(wBar)
                         Text(" " + String(wChars.prefix(wMarkerPos)))
                             .foregroundColor(weeklyColor)
@@ -696,7 +696,7 @@ struct ClaudeCodeView: View {
                         Text(" \(wBar)").foregroundColor(weeklyColor)
                     }
                 }
-                if showWeeklyResetTime {
+                if showWeeklyResetTime, usage?.weeklyResetKnown != false {
                     let weeklyResetString = formatWeeklyResetTime(usage?.weeklyResetTime)
                     Text(" → \(weeklyResetString)").foregroundColor(weeklyColor)
                 }
@@ -775,9 +775,10 @@ struct ClaudeCodeView: View {
         }
     }
 
-    /// Marker position for preview (0-9), based on real elapsed time or demo
-    private var previewMarkerPosition: Int {
+    /// Marker position for preview (0-9), based on real elapsed time or demo; nil if the reset is unknown
+    private var previewMarkerPosition: Int? {
         if let usage = profileManager.activeProfile?.claudeUsage {
+            guard usage.sessionResetKnown else { return nil }
             let remaining = usage.sessionResetTime.timeIntervalSince(Date())
             if remaining > 0 && remaining < 18000 {
                 let elapsed = 18000 - remaining
@@ -787,9 +788,10 @@ struct ClaudeCodeView: View {
         return 6 // Demo: 60% elapsed
     }
 
-    /// Marker position for weekly preview (0-9), based on real elapsed time or demo
-    private var previewWeeklyMarkerPosition: Int {
+    /// Marker position for weekly preview (0-9), based on real elapsed time or demo; nil if the reset is unknown
+    private var previewWeeklyMarkerPosition: Int? {
         if let usage = profileManager.activeProfile?.claudeUsage {
+            guard usage.weeklyResetKnown else { return nil }
             let remaining = usage.weeklyResetTime.timeIntervalSince(Date())
             if remaining > 0 && remaining < 604800 {
                 let elapsed = 604800 - remaining
@@ -988,15 +990,15 @@ struct ClaudeCodeView: View {
                 let emptyBlocks = 10 - filledBlocks
                 var barChars = Array(String(repeating: "▓", count: filledBlocks) + String(repeating: "░", count: emptyBlocks))
 
-                if showPaceMarker {
-                    let markerPos = max(0, min(9, previewMarkerPosition))
+                if showPaceMarker, let position = previewMarkerPosition {
+                    let markerPos = max(0, min(9, position))
                     barChars[markerPos] = "┃"
                 }
 
                 usageText += " \(String(barChars))"
             }
 
-            if showResetTime {
+            if showResetTime, usage?.sessionResetKnown != false {
                 if let resetTime = usage?.sessionResetTime {
                     let formatter = DateFormatter()
                     formatter.dateFormat = use24HourTime ? "HH:mm" : "h:mm a"
@@ -1020,14 +1022,14 @@ struct ClaudeCodeView: View {
                 let wFilled = max(0, min(10, (weeklyPct + 5) / 10))
                 let wEmpty = 10 - wFilled
                 var wChars = Array(String(repeating: "▓", count: wFilled) + String(repeating: "░", count: wEmpty))
-                if showWeeklyPaceMarker {
-                    let wMarkerPos = max(0, min(9, previewWeeklyMarkerPosition))
+                if showWeeklyPaceMarker, let position = previewWeeklyMarkerPosition {
+                    let wMarkerPos = max(0, min(9, position))
                     wChars[wMarkerPos] = "┃"
                 }
                 weeklyText += " \(String(wChars))"
             }
 
-            if showWeeklyResetTime {
+            if showWeeklyResetTime, usage?.weeklyResetKnown != false {
                 let wResetStr = formatWeeklyResetTime(usage?.weeklyResetTime)
                 weeklyText += " → \(wResetStr)"
             }

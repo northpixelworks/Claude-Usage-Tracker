@@ -1097,10 +1097,11 @@ ELEMENT_COLOR_EXTRA=\(elementColors.extraUsageBaseHex ?? "")
         let cachePath = Constants.ClaudePaths.claudeDirectory
             .appendingPathComponent(".statusline-usage-cache")
 
+        // An empty RESETS_AT means unknown: the script then shows no time and no marker.
         let formatter = ISO8601DateFormatter()
         var cacheContent = """
         UTILIZATION=\(Int(usage.effectiveSessionPercentage))
-        RESETS_AT=\(formatter.string(from: usage.sessionResetTime))
+        RESETS_AT=\(usage.knownSessionResetTime.map { formatter.string(from: $0) } ?? "")
         TIMESTAMP=\(Int(Date().timeIntervalSince1970))
         """
 
@@ -1110,7 +1111,7 @@ ELEMENT_COLOR_EXTRA=\(elementColors.extraUsageBaseHex ?? "")
 
         let weeklyPct = Int(usage.weeklyPercentage)
         cacheContent += "\nWEEKLY_UTILIZATION=\(weeklyPct)"
-        cacheContent += "\nWEEKLY_RESETS_AT=\(formatter.string(from: usage.weeklyResetTime))"
+        cacheContent += "\nWEEKLY_RESETS_AT=\(usage.knownWeeklyResetTime.map { formatter.string(from: $0) } ?? "")"
 
         if let costUsed = usage.costUsed, let costLimit = usage.costLimit, let costCurrency = usage.costCurrency, costLimit > 0 {
             let usedStr = String(format: "%.2f", costUsed / 100.0)

@@ -752,7 +752,9 @@ final class StatusBarUIManager {
             overageBalanceCurrency: nil,
             lastUpdated: snapshot.fetchedAt,
             userTimezone: .current,
-            weeklyDataUnavailable: weekRow?.isUnavailable ?? false
+            weeklyDataUnavailable: weekRow?.isUnavailable ?? false,
+            sessionResetKnown: sessionRow.resetTime != nil,
+            weeklyResetKnown: weekRow?.resetTime != nil
         )
     }
 

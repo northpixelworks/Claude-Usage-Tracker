@@ -140,7 +140,7 @@ class NotificationManager: NotificationServiceProtocol {
                 profileName: profileName,
                 type: .sessionReset,
                 percentage: sessionPercentage,
-                resetTime: usage.sessionResetTime,
+                resetTime: usage.knownSessionResetTime,
                 soundName: settings.soundName
             )
 
@@ -168,7 +168,7 @@ class NotificationManager: NotificationServiceProtocol {
                     type: alertType,
                     percentage: sessionPercentage,
                     thresholdLevel: threshold,
-                    resetTime: usage.sessionResetTime,
+                    resetTime: usage.knownSessionResetTime,
                     soundName: settings.soundName
                 )
                 break

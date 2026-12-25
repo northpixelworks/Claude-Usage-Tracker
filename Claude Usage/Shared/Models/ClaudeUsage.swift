@@ -9,8 +9,10 @@ struct ClaudeUsage: Codable, Equatable {
     var sessionResetTime: Date
 
     /// Returns 0% if the 5-hour session window has expired, otherwise the raw percentage.
+    /// An unknown reset cannot prove that the window has expired.
     var effectiveSessionPercentage: Double {
-        sessionResetTime < Date() ? 0.0 : sessionPercentage
+        guard let reset = knownSessionResetTime else { return sessionPercentage }
+        return reset < Date() ? 0.0 : sessionPercentage
     }
 
     // Weekly data (all models)
@@ -60,6 +62,15 @@ struct ClaudeUsage: Codable, Equatable {
     /// limit is marked `is_active: false` and `seven_day` is a flat 0).
     /// The UI then shows "no data" instead of a misleading empty bar.
     var weeklyDataUnavailable: Bool = false
+
+    /// False when the API sent no readable reset time. `sessionResetTime` /
+    /// `weeklyResetTime` then hold a placeholder that must not be shown, used
+    /// for pace or treated as a reset: read the `known…` accessors instead.
+    var sessionResetKnown: Bool = true
+    var weeklyResetKnown: Bool = true
+
+    var knownSessionResetTime: Date? { sessionResetKnown ? sessionResetTime : nil }
+    var knownWeeklyResetTime: Date? { weeklyResetKnown ? weeklyResetTime : nil }
 
     // Deliberately absent from CodingKeys. Display defaults, restored caches and
     // other sources cannot establish a reset without two fresh API observations.
@@ -117,7 +128,9 @@ struct ClaudeUsage: Codable, Equatable {
             overageBalance: nil,
             overageBalanceCurrency: nil,
             lastUpdated: Date(),
-            userTimezone: .current
+            userTimezone: .current,
+            sessionResetKnown: false,
+            weeklyResetKnown: false
         )
     }
 
@@ -154,6 +167,7 @@ extension ClaudeUsage {
         case planType, creditsBalance, creditsUnlimited
         case lastUpdated, userTimezone
         case weeklyDataUnavailable
+        case sessionResetKnown, weeklyResetKnown
     }
 
     init(from decoder: Decoder) throws {
@@ -188,7 +202,12 @@ extension ClaudeUsage {
             creditsUnlimited: try c.decodeIfPresent(Bool.self, forKey: .creditsUnlimited),
             lastUpdated: try c.decodeIfPresent(Date.self, forKey: .lastUpdated) ?? Date(),
             userTimezone: try c.decodeIfPresent(TimeZone.self, forKey: .userTimezone) ?? .current,
-            weeklyDataUnavailable: try c.decodeIfPresent(Bool.self, forKey: .weeklyDataUnavailable) ?? false
+            weeklyDataUnavailable: try c.decodeIfPresent(Bool.self, forKey: .weeklyDataUnavailable) ?? false,
+            // Data saved before these flags existed counts as known if it has a date.
+            sessionResetKnown: try c.decodeIfPresent(Bool.self, forKey: .sessionResetKnown)
+                ?? c.contains(.sessionResetTime),
+            weeklyResetKnown: try c.decodeIfPresent(Bool.self, forKey: .weeklyResetKnown)
+                ?? c.contains(.weeklyResetTime)
         )
     }
 }

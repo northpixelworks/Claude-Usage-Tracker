@@ -187,7 +187,7 @@ final class MenuBarIconRenderer {
             )
             let sessionElapsed: Double? = usePaceColoring
                 ? UsageStatusCalculator.elapsedFraction(
-                    resetTime: usage.sessionResetTime,
+                    resetTime: usage.knownSessionResetTime,
                     duration: periodDuration ?? Constants.sessionWindow,
                     showRemaining: false
                 )
@@ -203,7 +203,7 @@ final class MenuBarIconRenderer {
                 percentage: displayPercentage,
                 displayText: "\(Int(displayPercentage))%",
                 statusLevel: statusLevel,
-                sessionResetTime: usage.sessionResetTime
+                sessionResetTime: usage.knownSessionResetTime
             )
 
         case .week:
@@ -214,7 +214,7 @@ final class MenuBarIconRenderer {
             )
             let weekElapsed: Double? = usePaceColoring
                 ? UsageStatusCalculator.elapsedFraction(
-                    resetTime: usage.weeklyResetTime,
+                    resetTime: usage.knownWeeklyResetTime,
                     duration: periodDuration ?? Constants.weeklyWindow,
                     showRemaining: false
                 )
@@ -1474,10 +1474,10 @@ final class MenuBarIconRenderer {
 
         switch metricType {
         case .session:
-            resetTime = usage.sessionResetTime
+            resetTime = usage.knownSessionResetTime
             duration = periodDuration ?? Constants.sessionWindow
         case .week:
-            resetTime = usage.weeklyResetTime
+            resetTime = usage.knownWeeklyResetTime
             duration = periodDuration ?? Constants.weeklyWindow
         case .api:
             return nil
