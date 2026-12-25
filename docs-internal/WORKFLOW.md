@@ -22,15 +22,11 @@ We maintain custom modifications on top of the upstream releases.
    cd ~/Developer/Claude-Usage-Tracker
    xcodebuild -project "Claude Usage.xcodeproj" -scheme "Claude Usage" -configuration Debug build CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
    ```
-3. **Install to /Applications** — must delete first to bust macOS cache:
+3. **Build and install to /Applications** — replaces the old app only after a successful build:
    ```bash
-   killall "Claude Usage"
-   rm -rf "/Applications/Claude Usage.app"
-   cp -R ~/Library/Developer/Xcode/DerivedData/Claude_Usage-*/Build/Products/Debug/Claude\ Usage.app "/Applications/Claude Usage.app"
-   /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "/Applications/Claude Usage.app"
-   open "/Applications/Claude Usage.app"
+   ./scripts/build-and-install.sh
    ```
-   **Important:** plain `cp -R` over the existing app causes macOS to cache the old binary. Always `rm -rf` first.
+   **Important:** plain `cp -R` over the existing app causes macOS to cache the old binary. The script removes the old app first.
 4. **Commit & push** — standard git workflow to `origin/main`
 
 ### Pulling Upstream Updates

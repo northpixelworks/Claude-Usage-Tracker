@@ -5,6 +5,14 @@ This file helps track what we've changed so upstream merges stay manageable.
 
 ---
 
+## Copilot token in the Keychain, unknown reset times, safer install — 2026-12-25
+
+- The GitHub CLI token for Copilot is stored in the login Keychain (`CopilotTokenStore`, via `ProfileKeychainVault`) instead of unencrypted UserDefaults. An existing value moves over once; the old copy is removed only after the Keychain reads back the same token. If the Keychain fails, a new token stays in memory only.
+- A missing or unreadable Claude reset time is unknown instead of "now + 5h" / "Monday 12:59" (`sessionResetKnown`, `weeklyResetKnown`): no time, time line, pace colour or hint, and no reset in the history. Adapted from upstream 1ff6c6b, not merged. Unlike upstream, the flags also cover `ClaudeUsage.empty`, `AutoStartSessionService`, the statusline preview and the weekly high-water marks; upstream's statusline fallback to Claude Code's stdin reset was not taken.
+- `scripts/build-and-install.sh` stops on a failed build, uses its own build folder (`~/Library/Caches/claude-usage-tracker-build`) and replaces the installed app only once the new one is built and copied.
+
+Details: [task note](done/2026-12-25-token-keychain-unknown-resets-safe-install.md).
+
 ## Opaque adaptive popover background — 2026-12-04
 
 - Replaced `VisualEffectBackground` (`NSVisualEffectView` `.hudWindow` + `.behindWindow` with a 25% black / 40% white tint) in `PopoverContentView` with an opaque adaptive `Color.popoverBackground` (`#1E1E21` in dark mode, `#F6F6F8` in light mode, extending via `.ignoresSafeArea()` outside the entrance `scaleEffect`). Over bright windows, `.hudWindow` + 25% black washed the dark popover out to mid-grey, let blurred background artifacts bleed through, and made colored text/icons look fuzzy/pixelated; on macOS 26/27 it also competed with `NSPopover`'s native Liquid Glass backdrop.
